@@ -1,29 +1,38 @@
 import subprocess
+import sys
 
 def run_build():
 
-    with open("build.log", "w") as log:
+    print("Starting CI build...")
 
-        process = subprocess.run(
-            ["npm","run","build"],
-            cwd="app",
-            stdout=log,
-            stderr=log
-        )
+    process = subprocess.Popen(
+        ["npm", "run", "build"],
+        cwd="app",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True
+    )
+
+    with open("build.log", "w") as log_file:
+        for line in process.stdout:
+            print(line, end="")      # show logs live
+            log_file.write(line)    # also save logs
+
+    process.wait()
 
     return process.returncode
 
 
-print("Starting CI build...")
+if __name__ == "__main__":
 
-status = run_build()
+    status = run_build()
 
-if status == 0:
+    if status != 0:
 
-    print("Build successful")
+        print("Build failed")
 
-else:
+        subprocess.run([sys.executable, "agent/agent.py"])
 
-    print("Build failed. Starting agent")
+    else:
 
-    subprocess.run(["python3","agent/agent.py"])
+        print("Build successful")
